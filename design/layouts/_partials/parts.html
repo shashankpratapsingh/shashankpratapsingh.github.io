@@ -1,0 +1,15 @@
+{{- /* Draws the parts that read.html found. "dense" gives the closer spacing of the CV and the Teaching page. */ -}}
+{{- $page := .page -}}{{- $class := cond .dense "entries dense" "entries" -}}{{- $open := false -}}{{- $headed := false -}}
+{{- $parts := partialCached "read.html" $page $page -}}
+{{- range $parts -}}
+  {{- if eq .kind "entry" -}}
+    {{- if not $open }}<ul class="{{ $class }}{{ if not $headed }} lead-list{{ end }}">{{ $open = true }}{{ end }}{{ partial "entry.html" . }}
+  {{- else -}}
+    {{- if $open }}</ul>{{ $open = false }}{{ end -}}
+    {{- if eq .kind "text" }}<div class="prose">{{ .text | $page.RenderString (dict "display" "block") }}</div>
+    {{- else }}{{ $headed = true }}<h2 class="stitle">{{ .title | markdownify }}</h2>
+      {{- if .from }}{{ partial "from-page.html" (dict "from" .from "title" .title) }}{{ end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- if $open }}</ul>{{ end -}}

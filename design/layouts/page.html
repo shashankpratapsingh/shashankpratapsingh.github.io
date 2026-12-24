@@ -1,0 +1,13 @@
+{{ define "main" }}{{ partial "top.html" . }}
+  <main class="col{{ if eq .Path "/cv" }} cv{{ end }}">
+    {{- if eq .Section "blog" }}<div class="prose">{{ .Content }}</div>
+    {{- with .Params.series }}
+      {{- $series := (where $.CurrentSection.RegularPages "Params.series" .).ByDate.Reverse }}
+      <nav class="series" aria-label="{{ . }}">
+        {{ with $series.Prev $ }}<a rel="prev" href="{{ .RelPermalink }}">← {{ partial "series-part.html" . }}</a>{{ end }}
+        {{ with $series.Next $ }}<a rel="next" href="{{ .RelPermalink }}">{{ partial "series-part.html" . }} →</a>{{ end }}
+      </nav>
+    {{- end }}
+    {{- else }}{{ partial "parts.html" (dict "page" . "dense" (eq .Path "/cv")) }}{{ end }}
+  </main>
+{{ end }}

@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ if .IsHome }}{{ site.Title }}{{ else }}{{ .Title }} · {{ site.Title }}{{ end }}</title>
+{{ partial "search.html" . }}
+<link rel="icon" href="{{ "favicon.svg" | relURL }}" type="image/svg+xml">
+{{- $css := slice (resources.Get "css/fonts.css") (resources.Get "css/main.css") | resources.Concat "css/site.css" | minify | fingerprint }}
+<link rel="stylesheet" href="{{ $css.RelPermalink }}">
+<script>{{ (resources.Get "js/theme.js" | minify).Content | safeJS }}</script>
+<noscript><style>.mode{display:none}</style></noscript>
+{{ if not .IsHome }}{{ $ink := resources.Get "js/ink.js" | minify | fingerprint }}<script defer src="{{ $ink.RelPermalink }}"></script>{{ end }}
+{{ with site.Home.OutputFormats.Get "rss" }}<link rel="alternate" type="application/rss+xml" href="{{ .RelPermalink }}">{{ end }}
+</head>
+<body><div class="page{{ if .IsHome }} homepage{{ else if and .IsPage (in (slice "blog" "teaching") .Section) }} piece{{ else if and .IsPage (eq .Section "photography") }} piece album{{ end }}">
+{{ block "main" . }}{{ end }}
+  <footer class="foot">
+    <span>{{ site.Params.fullName }} · {{ site.Params.affiliation }}</span>
+    <a href="mailto:{{ site.Params.email }}">{{ site.Params.email }}</a>
+  </footer>
+</div></body>
+</html>

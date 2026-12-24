@@ -1,0 +1,35 @@
+{{ define "main" }}
+  <div class="hometop">{{ partial "toggle.html" . }}</div>
+  <main>
+    <div class="namebox"><h1 class="name">{{ range split site.Params.fullName " " }}<span>{{ . }}</span> {{ end }}</h1></div>
+    <div class="homegrid">
+{{- /* In content/home.md, the line starting with "# " is the large sentence and the rest is the text under it. */ -}}
+      {{- $text := .RawContent | replaceRE `\r` "" }}{{ $large := "" }}
+      {{- with findRESubmatch `(?m)^# (.+)$` $text }}{{ $large = index . 0 1 }}{{ $text = replace $text (index . 0 0) "" 1 }}{{ end }}
+      <div class="blurb"><p class="statement">{{ $large | markdownify }}</p><div class="lead">{{ $text | .RenderString (dict "display" "block") }}</div></div>
+      <nav aria-label="Primary"><ul class="dest">{{ range site.Menus.main }}<li><a href="{{ .URL }}"><span>{{ .Name }}</span><span class="arr" aria-hidden="true">→</span></a></li>{{ end }}</ul></nav>
+    </div>
+    {{- /* "Selected work" is every paper and talk tagged {selected}, and every post and album with "selected: true".
+           If nothing is, "Recent" shows the newest of each. Nothing to maintain here. */ -}}
+    {{- $selected := slice }}{{ $newest := slice }}
+    {{- range $name := slice "/research" "/talks" }}
+      {{- with site.GetPage $name }}{{ $source := . }}
+      {{- range $i, $entry := where (partialCached "read.html" . .) "kind" "entry" }}
+        {{- $kind := "Talk" }}{{ if eq $name "/research" }}{{ $kind = strings.TrimSuffix "s" $entry.section }}{{ end }}
+        {{- $item := merge $entry (dict "kind" $kind "to" $source.RelPermalink) }}
+        {{- if in $entry.tags "selected" }}{{ $selected = $selected | append $item }}{{ end }}
+        {{- if eq $i 0 }}{{ $newest = $newest | append $item }}{{ end }}
+      {{- end }}{{ end }}
+    {{- end }}
+    {{- range $kind, $section := dict "Post" "blog" "Album" "photography" }}
+      {{- range $i, $page := (where site.RegularPages "Section" $section).ByDate.Reverse }}
+        {{- $item := dict "kind" $kind "when" ($page.Date.Format "01.2006") "title" $page.Title "info" $page.Description "to" $page.RelPermalink }}
+        {{- if $page.Params.selected }}{{ $selected = $selected | append $item }}{{ end }}
+        {{- if and (eq $i 0) (eq $kind "Post") }}{{ $newest = $newest | append $item }}{{ end }}
+      {{- end }}
+    {{- end }}
+    <section class="home-recent"><h2 class="stitle">{{ if $selected }}Selected work{{ else }}Recent{{ end }}</h2><ul class="rec">
+      {{- range or $selected $newest }}<li><a href="{{ .to }}"><span class="meta"><span>{{ .kind }}</span><span>{{ .when }}</span></span><span class="etitle">{{ .title | markdownify }}</span>{{ with .info }}<span class="einfo">{{ . | markdownify }}</span>{{ end }}</a></li>{{ end }}
+    </ul></section>
+  </main>
+{{ end }}

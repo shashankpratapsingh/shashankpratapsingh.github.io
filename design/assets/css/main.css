@@ -1,0 +1,275 @@
+:root {
+  --ink: #171717; --ground: #F0EDE4;
+  --accent: #ff7961;   /* highlight on the tab you point at */
+  --here: #f44336;     /* line under the current page's tab; dark mode has its own two below */
+  --font-head: "Aileron", "Aileron Fallback", Arial, sans-serif;      /* the site: page titles, tabs, your name, the homepage links */
+  --font-body: "Charter Web", "Charter Fallback", Georgia, serif;              /* the writing: everything you wrote, headings and titles included */
+  --font-index: "IBM Plex Mono", ui-monospace, monospace;
+  /* every text size on the site; use one of these rather than a new number */
+  --label: 12px;  --small: 15.5px;  --text: 17.5px;  --sub: 21px;  --section: 26px;  --large: 32px;  --piece: 41px;  --page: 96px;
+  --u: 8px; --rule: 1px; --rule-strong: 3px;
+  --t: 140ms; --ease: cubic-bezier(.2,0,0,1);
+}
+[data-theme="dark"] { --ink: #F0EDE4; --ground: #171717; --accent: #3f51b5; --here: #757de8; }
+@media (prefers-reduced-motion: reduce) { :root { --t: 0ms; } }
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scrollbar-gutter: stable;   /* short and long pages line up */
+  background: var(--ground); color: var(--ink); transition: background var(--t) var(--ease), color var(--t) var(--ease); }
+body { margin: 0; font: 400 var(--text)/1.65 var(--font-body); -webkit-font-smoothing: antialiased; }
+.page { max-width: 1120px; margin: 0 auto; padding: 0 calc(4 * var(--u)); }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+/* ---- top bar: home · tabs · theme switch, all sitting on one structural rule ---- */
+.bar {
+  display: flex; align-items: flex-end; gap: calc(4 * var(--u));
+  position: relative; padding-bottom: var(--rule);
+}
+/* the rule is drawn last, on top of the current page's colour, so it runs unbroken from edge to edge */
+.bar::after { content: ""; position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; border-bottom: var(--rule) solid var(--ink); pointer-events: none; }
+.home { display: block; padding: 10px 0 var(--u); color: var(--ink); line-height: 0; }
+.home svg { height: 40px; width: auto; display: block; }
+.bar > nav { margin-left: auto; min-width: 0; }   /* home left; tabs + toggle pushed right */
+.nav { display: flex; gap: calc(4 * var(--u)); margin: 0; padding: 0; list-style: none; }
+.tab {
+  position: relative; display: block;
+  padding: calc(3 * var(--u)) 0 calc(1.5 * var(--u));
+  font: 400 var(--small)/1 var(--font-head); color: var(--ink); text-decoration: none; white-space: nowrap;
+  background: none; border: 0; cursor: pointer;
+}
+.tab::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: calc(-1 * var(--rule));
+  height: var(--rule-strong); background: var(--ink);
+  transform: scaleY(0); transform-origin: bottom; transition: transform var(--t) var(--ease);
+}
+.tab:not(.inked):hover::after, .tab:not(.inked):focus-visible::after { transform: scaleY(1); }   /* without JavaScript */
+
+/* ---- marker highlight on tabs (strokes drawn by js/ink.js) ----
+   Two passes of the marker, out to the right, then back, with the word on top in the normal text colour.
+   The marker is an even shade, so the overlap doesn't show as a line through the word. */
+.pass { position: absolute; left: -10px; right: -10px; bottom: calc(1.5 * var(--u) - 10px); height: 35px; pointer-events: none;
+  opacity: 0; transition: opacity 120ms linear, clip-path 0s 120ms; }
+.pass.out { clip-path: polygon(0 0, 0 0, -7px 100%, 0 100%); }
+.pass.back { clip-path: polygon(calc(100% + 7px) 0, 100% 0, 100% 100%, 100% 100%); }
+.pass > span { position: absolute; inset: 0; padding: 10px; color: transparent; }
+.pass.ink > span { background: var(--accent); }
+.pass.word > span { color: var(--ink); }
+.tab.inked:focus-visible { outline-color: transparent; }   /* the highlight shows focus; high-contrast mode still draws the outline */
+.tab:focus-visible .pass { opacity: 1; transition: none; }
+.tab:focus-visible .pass.out { clip-path: polygon(0 0, calc(100% + 7px) 0, 100% 100%, 0 100%); }
+.tab:focus-visible .pass.back { clip-path: polygon(0 0, 100% 0, 100% 100%, -7px 100%); }
+@media (hover: hover) {
+  .tab:hover .pass { opacity: 1; transition: opacity 0s, clip-path 170ms cubic-bezier(.4, 0, .5, 1); }
+  .tab:hover .pass.out { clip-path: polygon(0 0, calc(100% + 7px) 0, 100% 100%, 0 100%); }
+  .tab:hover .pass.back { clip-path: polygon(0 0, 100% 0, 100% 100%, -7px 100%); transition-delay: 0s, 150ms; }
+}
+@media (prefers-reduced-motion: reduce) { .tab .pass { transition: none !important; } }
+
+.tab[aria-current="page"]::after { transform: scaleY(1); background: var(--here); }
+
+/* ---- the page head ----
+   Vertical rhythm on the 8px unit: 12u · editorial row · 10u · title · 10u · body. */
+.head { padding-top: calc(12 * var(--u)); margin-bottom: calc(10 * var(--u)); }
+.edit {
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: baseline;
+  font: 400 var(--label)/1.4 var(--font-index); letter-spacing: .02em;
+}
+.edit > :first-child { justify-self: start; }
+.edit > :last-child  { justify-self: end; }
+.block { width: fit-content; margin: calc(10 * var(--u)) auto 0; }
+.title {
+  margin: 0; text-align: center;
+  font: 800 var(--page)/.78 var(--font-head); letter-spacing: -.04em;
+  padding-bottom: .06em;                       /* clears descenders on other titles */
+  position: relative; left: -.02em;            /* the tight spacing also trims the last letter; this re-centres the word */
+}
+
+@media (max-width: 720px) {
+  .title { font-size: 60px; }
+  .edit { grid-template-columns: 1fr 1fr; } .edit > :nth-child(2) { display: none; }
+  .bar { gap: calc(3 * var(--u)); }
+}
+
+/* ---- body components ---- */
+/* text column 640px, centred under the title. Dates hang into the left margin, and lists reach equally
+   far into the right one, so prose, section titles and entry titles share one left edge and
+   everything stays centred on the page */
+:root { --hang: calc(16 * var(--u)); }      /* 13u meta + 3u gap */
+.col { max-width: calc(640px + 2 * var(--hang)); padding: 0 var(--hang); margin: 0 auto calc(16 * var(--u)); }
+.col a:not(.row), .blurb a { color: inherit; text-decoration: none;
+  background: linear-gradient(var(--ink), var(--ink)) no-repeat 0 100% / 100% var(--rule);
+  padding-bottom: 1px; transition: background-size var(--t) var(--ease); }
+.col a:not(.row):hover, .col a:not(.row):focus-visible, .blurb a:hover, .blurb a:focus-visible { background-size: 100% var(--rule-strong); }
+
+/* section heading: names what follows, on every page and in every post. It stands out by size alone;
+   the weight stays with the entries below it. */
+.stitle, .prose h2 { margin: calc(8 * var(--u)) 0 calc(2 * var(--u)); text-wrap: balance;
+  font: 400 var(--section)/1.28 var(--font-body); letter-spacing: -.01em; }
+/* one size down: headings inside a section, in a post or on the CV */
+.prose h3, .subgroup { margin: calc(5 * var(--u)) 0 var(--u); text-wrap: balance; font: 400 var(--sub)/1.35 var(--font-body); }
+.col > .stitle:first-child, .prose > :first-child, .stitle + .subgroup { margin-top: 0; }
+
+/* lists: no lines. Space separates the entries; a line appears only under the title you point at. */
+.entries { list-style: none; margin: 0 calc(-1 * var(--hang)); padding: 0; }
+.entries li + li { margin-top: calc(4 * var(--u)); }
+.entries.dense li + li { margin-top: calc(2 * var(--u)); }                 /* the CV: many short lines */
+.entry { display: grid; grid-template-columns: calc(13 * var(--u)) 1fr auto; column-gap: calc(3 * var(--u)); color: inherit; text-decoration: none; }
+.meta { font: 400 var(--label)/1.6 var(--font-index); letter-spacing: .02em; padding-top: 3px; }
+.etitle { font: 700 var(--text)/1.4 var(--font-body); letter-spacing: -.004em; }
+/* a page that is only a list (talks, blog, photography): the titles are the content, so they take the section heading's style */
+.entries.lead-list li + li { margin-top: calc(7 * var(--u)); }
+.lead-list .entry > span { text-wrap: balance; }
+.lead-list .etitle { font: 400 var(--section)/1.28 var(--font-body); letter-spacing: -.01em; }
+.lead-list .einfo { margin-top: var(--u); }
+.lead-list .meta, .lead-list .acts { padding-top: 10px; }                  /* level with the first line of the title */
+/* the line that appears when you point at a title, a homepage link or a small link in the page's margins */
+a.entry .etitle, .dest a span:first-child, .rec .etitle, .edit a, .foot a {
+  background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 0 var(--rule); padding-bottom: 1px; text-decoration: none; transition: background-size var(--t) var(--ease); }
+a.entry:is(:hover, :focus-visible) .etitle, .dest a:is(:hover, :focus-visible) span:first-child, .rec a:is(:hover, :focus-visible) .etitle,
+.edit a:is(:hover, :focus-visible), .foot a:is(:hover, :focus-visible) { background-size: 100% var(--rule); }
+.einfo { display: block; max-width: 640px; margin-top: 4px; font-size: var(--small); line-height: 1.55; }
+.acts { display: flex; gap: calc(2 * var(--u)); align-self: start; padding-top: 3px;
+  font: 400 var(--label)/1.6 var(--font-index); white-space: nowrap; }
+/* links to slides, papers and videos: underlined like any link in the text, and directly under what they belong to.
+   The CV keeps them at the right, so each entry stays on one line. */
+div.entry .acts { gap: calc(2.5 * var(--u)); }
+.col:not(.cv) div.entry .acts { grid-column: 2; margin-top: calc(1.5 * var(--u)); padding-top: 0; }
+
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(5 * var(--u)) calc(3 * var(--u)); margin: 0 calc(-1 * var(--hang)); }
+.tile { color: inherit; text-decoration: none; display: block; background: none !important; padding: 0 !important; }
+.ph { aspect-ratio: var(--ar, 4/5); background: color-mix(in srgb, var(--ink) 9%, var(--ground));
+  display: grid; place-items: center; font: 400 var(--label)/1 var(--font-index); opacity: .9; }
+.tcap { position: relative; display: flex; justify-content: space-between; padding: calc(1.25 * var(--u)) 0 0;
+  font: 400 var(--small)/1.35 var(--font-body); min-height: calc(1.25 * var(--u) + 1.35em); }   /* same height with or without a caption */
+.tcap span:last-child { font: 400 var(--label)/1.6 var(--font-index); }
+.ph { transition: opacity var(--t) var(--ease); } .tile:is(:hover, :focus-visible) .ph { opacity: 1; }
+
+/* ---- light/dark toggle ----
+   Drawn in line at rest. On hover the shape fills with ink; the sun's rays also reach outward. */
+.mode { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; margin: 0 -10px 3px 0;
+  color: var(--ink); background: none; border: 0; cursor: pointer; }
+.mode svg { grid-area: 1 / 1; width: 20px; height: 20px; overflow: visible;
+  fill: var(--ink); fill-opacity: 0; stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+  transition: fill-opacity var(--t) var(--ease); }
+.mode .rays path { stroke-dasharray: 3.2; stroke-dashoffset: 1.4; transition: stroke-dashoffset var(--t) var(--ease); }
+.mode:hover svg, .mode:focus-visible svg { fill-opacity: 1; }
+.mode:hover .rays path, .mode:focus-visible .rays path { stroke-dashoffset: 0; }
+[data-theme="light"] .sun, [data-theme="dark"] .moon { display: none; }
+.edit a { color: inherit; }
+
+/* footer */
+.foot { padding: calc(3 * var(--u)) 0 calc(8 * var(--u));
+  display: grid; grid-template-columns: 1fr auto; gap: calc(3 * var(--u));
+  font: 400 var(--label)/1.6 var(--font-index); letter-spacing: .02em; }
+  .foot > :last-child { justify-self: end; }
+.foot a { color: inherit; }
+@media (max-width: 720px) { .foot { grid-template-columns: 1fr; } .foot > * { justify-self: start !important; text-align: left !important; } }
+
+/* short pages: footer sits at the bottom of the window, not mid-screen */
+.page { min-height: 100vh; display: flex; flex-direction: column; } .col { flex: 1 0 auto; width: 100%; }
+
+/* ---- highlight ----
+   Reversed text on an ink block. At most one per page, on the words to read first.
+   Never on a link (links own a rule) and never on a header.
+   The block is drawn at a fixed height, shorter than the line, so it never touches neighbouring lines. */
+mark { color: var(--ground); padding: 0 .16em; white-space: nowrap;
+  background: linear-gradient(var(--ink), var(--ink)) no-repeat 0 50% / 100% 1.08em; }
+.meta mark { padding: 0 .45em; margin-left: -.45em; background-size: 100% 1.5em; }
+.statement { font: 400 min(var(--large), 7.6vw)/1.3 var(--font-body); letter-spacing: -.014em; text-wrap: balance; }   /* a sentence of yours, so it is in the text font */
+.statement mark { padding: 0 .17em .09em .15em; background-size: 100% 100%; }   /* clears the g and y tails */
+
+@media (max-width: 720px) { p mark { white-space: normal; box-decoration-break: clone; -webkit-box-decoration-break: clone; } }
+
+/* ---- homepage: its own layout ----
+   No bar, no home button, no tabs, no editorial row. The name spans the full page width;
+   below it the blurb sits beside the site's sections, set large as links; recent items run in three columns. */
+.hometop { display: flex; justify-content: flex-end; }
+.hometop .mode { margin-top: calc(1.5 * var(--u)); margin-bottom: 0; }
+.namebox { container-type: inline-size; margin-top: calc(5 * var(--u)); }
+.name { margin: 0 0 0 -.035em; font: 800 10.02cqi/.8 var(--font-head); letter-spacing: -.045em; white-space: nowrap; padding-bottom: .16em; }
+.homegrid { display: grid; grid-template-columns: 1fr auto; column-gap: calc(6 * var(--u)); margin-top: calc(6 * var(--u)); }
+/* the links start exactly under the last name; if the name in hugo.toml changes, adjust this number */
+@media (min-width: 961px) { .homegrid { grid-template-columns: 75.2% auto; column-gap: 0; justify-content: start; } }
+.blurb { max-width: 600px; }
+.blurb p { margin: 0 0 calc(2.5 * var(--u)); } .blurb .lead { text-wrap: pretty; }
+.blurb .statement { margin: 6px 0 calc(3 * var(--u)); }   /* first line level with the first link */
+.dest { list-style: none; margin: 0; padding: 0; }
+.dest a { display: flex; gap: calc(1.5 * var(--u)); align-items: baseline; padding: var(--u) 0; color: inherit; text-decoration: none;
+  font: 600 var(--large)/1.1 var(--font-head); letter-spacing: -.02em; }
+.dest .arr { font: 400 var(--sub)/1 var(--font-index); }
+.home-recent { margin: calc(9 * var(--u)) 0 calc(10 * var(--u)); }
+.home-recent .stitle { margin-top: 0; }
+.rec { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(5 * var(--u)) calc(4 * var(--u)); }
+.rec a { display: block; height: 100%; color: inherit; text-decoration: none; }
+.rec .meta { display: flex; gap: calc(1.5 * var(--u)); margin-bottom: 4px; }
+.homepage .foot { margin-top: auto; }
+@media (max-width: 720px) {
+  .name { font-size: 16.6cqi; line-height: .86; } .name span:first-child { display: block; }   /* first name on its own line */
+  .homegrid, .rec { grid-template-columns: 1fr; } .homegrid { row-gap: calc(4 * var(--u)); } .homegrid > * { min-width: 0; }
+  .dest a { font-size: 28px; }
+}
+@media (max-width: 960px) {                            /* no room for the margins: dates go above the titles */
+  .col { max-width: 640px; padding: 0; }
+  .entries, .tiles { margin: 0; }
+  .entry { grid-template-columns: 1fr; } .col:not(.cv) div.entry .acts { grid-column: 1; } .acts { margin-top: var(--u); }
+  .entry .meta { padding: 0 0 4px; } .lead-list .meta { padding-bottom: var(--u); } .lead-list .acts { padding-top: 4px; }
+}
+@media (max-width: 720px) {
+  .tiles { grid-template-columns: 1fr 1fr; }
+  .title { font-size: min(60px, 13.8vw); }            /* longest title, "photography", fits */
+  .bar { flex-wrap: wrap; justify-content: space-between; row-gap: 0; }
+  .bar > nav { order: 3; width: 100%; margin: 0; }    /* tabs get their own row: all six visible */
+  .nav { justify-content: space-between; gap: min(12px, 2.4vw); }
+  .tab { font-size: min(14px, 3.35vw); padding-top: var(--u); }
+  .foot { row-gap: var(--u); }
+}
+
+/* ---- only page titles and the name on the homepage are lowercase; files use normal capitalisation ---- */
+.title, .name { text-transform: lowercase; }
+
+/* ---- longer page titles and running text ---- */
+.title.long { font-size: min(56px, 10vw); line-height: 1; letter-spacing: -.035em; text-wrap: balance; }
+.prose p, .prose ul, .prose ol { margin: 0 0 calc(2.5 * var(--u)); }
+.prose ul { padding-left: 1.2em; }
+.prose img { max-width: 100%; height: auto; }
+/* a wide table or formula scrolls inside itself, never the page */
+.prose table { display: block; overflow-x: auto; margin: calc(4 * var(--u)) 0; border-collapse: collapse; font-size: var(--small); }
+.prose th, .prose td { min-width: 12em; padding: 12px 16px 12px 0; text-align: left; vertical-align: top; }
+.prose p:has(math) { overflow-x: auto; overflow-y: hidden; padding-block: .15em; }
+.prose pre { overflow-x: auto; font: 400 var(--small)/1.6 var(--font-index); padding: calc(2 * var(--u)); background: color-mix(in srgb, var(--ink) 6%, var(--ground)); }
+.prose blockquote { margin: 0 0 calc(2.5 * var(--u)); padding-left: calc(3 * var(--u)); border-left: var(--rule-strong) solid var(--ink); }
+
+/* ---- posts and albums ----
+   The heavy, lowercase, centred title belongs to the main pages. A post or album title is a sentence to read:
+   so it is set in the font of the text, bold, capitalised as written, on the same left edge as what follows it. */
+.piece .head { margin-bottom: calc(6 * var(--u)); }
+.piece .block { width: 100%; max-width: 640px; }
+.piece .title { position: static; padding: 0; text-align: left; text-transform: none; text-wrap: balance;
+  font: 700 min(var(--piece), 8.2vw)/1.13 var(--font-body); letter-spacing: -.022em; }
+.album .block, .album .col { max-width: calc(640px + 2 * var(--hang)); }   /* photos run wide, so the title does too */
+.album .col { padding: 0; } .album .tiles { margin: 0; } .album .prose { max-width: 640px; }
+
+math { font-family: "Charter Math Web", math; }
+/* previous and next post in a series */
+.series { display: flex; justify-content: space-between; margin-top: calc(6 * var(--u)); font: 400 var(--label)/1.6 var(--font-index); }
+.series [rel=next] { margin-left: auto; }
+
+/* columns in cases, aligned and arrays (browsers ignore LaTeX's own settings for these) */
+[columnalign^="left"] > mtr > mtd:first-child, [columnalign^="left left"] > mtr > mtd, [columnalign^="right left"] > mtr > mtd:nth-child(even), [columnalign^="center left"] > mtr > mtd:nth-child(2) { text-align: -webkit-left; }
+[columnalign^="right"] > mtr > mtd:first-child, [columnalign^="right right"] > mtr > mtd, [columnalign^="right left"] > mtr > mtd:nth-child(odd), [columnalign^="center right"] > mtr > mtd:nth-child(2) { text-align: -webkit-right; }
+[columnalign^="right left"] > mtr > mtd { padding-inline: 0; }
+[columnlines^="solid"] > mtr > mtd:first-child { border-right: var(--rule) solid; }
+math[display="block"] { margin: calc(2.5 * var(--u)) 0; overflow-x: auto; overflow-y: hidden; }
+.ph img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* the picture page: at most the text column's width, and small enough to be seen whole without scrolling */
+.picture { width: min(100%, 640px, var(--shape) * max(360px, 100svh - 28 * var(--u))); margin: calc(8 * var(--u)) auto calc(12 * var(--u)); }
+.picture img { display: block; width: 100%; height: auto; }
+.picture h1 { margin: 0; font: inherit; letter-spacing: inherit; }
+
+/* full photo, opened from an album */
+.viewer { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: calc(3 * var(--u)); border: 0; background: var(--ground); color: var(--ink); }
+.viewer[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: calc(2 * var(--u)); }
+.viewer img { width: 100%; height: 100%; object-fit: contain; }
+.viewer p { display: flex; justify-content: space-between; margin: 0; font: 400 var(--label)/1.6 var(--font-index); }
+.viewer button { font: inherit; color: inherit; background: none; border: 0; padding: 0 0 1px; margin-left: calc(3 * var(--u)); cursor: pointer; border-bottom: var(--rule) solid var(--ink); }
+.viewer button:hover, .viewer button:focus-visible { box-shadow: 0 2px 0 var(--ink); }

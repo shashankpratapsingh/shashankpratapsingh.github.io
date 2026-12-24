@@ -1,0 +1,48 @@
+{{- /* Hugo marks \mathbb, \mathcal, \mathfrak, \mathbf and the like with an attribute that browsers ignore, so \mathbb{k}
+       would show as a plain k. This swaps each such letter for its own Unicode character. The numbers are where each alphabet
+       starts in Unicode: capitals, small letters, digits, Greek capitals, Greek small letters (0: does not exist). */ -}}
+{{- $starts := dict
+  "double-struck"     (slice 0x1D538 0x1D552 0x1D7D8 0 0)
+  "script"            (slice 0x1D49C 0x1D4B6 0 0 0)
+  "fraktur"           (slice 0x1D504 0x1D51E 0 0 0)
+  "bold"              (slice 0x1D400 0x1D41A 0x1D7CE 0x1D6A8 0x1D6C2)
+  "bold-italic"       (slice 0x1D468 0x1D482 0x1D7CE 0x1D71C 0x1D736)
+  "bold-fraktur"      (slice 0x1D56C 0x1D586 0 0 0)
+  "sans-serif"        (slice 0x1D5A0 0x1D5BA 0x1D7E2 0 0)
+  "bold-sans-serif"   (slice 0x1D5D4 0x1D5EE 0x1D7EC 0 0)
+  "sans-serif-italic" (slice 0x1D608 0x1D622 0x1D7E2 0 0)
+  "monospace"         (slice 0x1D670 0x1D68A 0x1D7F6 0 0) -}}
+{{- /* a few letters were in Unicode before the rest and live elsewhere */ -}}
+{{- $moved := dict
+  "double-struck" (dict "C" "ℂ" "H" "ℍ" "N" "ℕ" "P" "ℙ" "Q" "ℚ" "R" "ℝ" "Z" "ℤ")
+  "script" (dict "B" "ℬ" "E" "ℰ" "F" "ℱ" "H" "ℋ" "I" "ℐ" "L" "ℒ" "M" "ℳ" "R" "ℛ" "e" "ℯ" "g" "ℊ" "o" "ℴ")
+  "fraktur" (dict "C" "ℭ" "H" "ℌ" "I" "ℑ" "R" "ℜ" "Z" "ℨ") -}}
+{{- $alphabets := slice "ABCDEFGHIJKLMNOPQRSTUVWXYZ" "abcdefghijklmnopqrstuvwxyz" "0123456789" "ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡϴΣΤΥΦΧΨΩ" "αβγδεζηθικλμνξοπρςστυφχψω" -}}
+{{- $math := . -}}
+{{- range uniq (findRE `<m[in] mathvariant="[a-z-]+">[^<]+</m[in]>` .) -}}
+  {{- $variant := replaceRE `.*mathvariant="([a-z-]+)".*` "$1" . -}}
+  {{- $tag := substr . 1 2 -}}
+  {{- $text := replaceRE `<[^>]+>` "" . -}}
+  {{- with index $starts $variant -}}
+    {{- $start := . -}}{{- $out := "" -}}
+    {{- range $letter := split $text "" -}}
+      {{- $new := or (index (index $moved $variant | default dict) $letter) "" -}}
+      {{- if not $new -}}
+        {{- range $i, $alphabet := $alphabets -}}
+          {{- if and (index $start $i) (in $alphabet $letter) -}}
+            {{- $new = printf "%c" (add (index $start $i) (strings.RuneCount (index (split $alphabet $letter) 0))) -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+      {{- $out = print $out ($new | default $letter) -}}
+    {{- end -}}
+    {{- $math = replace $math (printf `<%s mathvariant="%s">%s</%s>` $tag $variant $text $tag) (printf `<%s>%s</%s>` $tag $out $tag) -}}
+  {{- end -}}
+{{- end -}}
+{{- /* \colon: no gap before the colon, as in f: A → B */ -}}
+{{- $math = replaceRE `<mspace></mspace><mspace width="0\.1111em"/><mo lspace="0em" rspace="0\.17em"></mo><mtext>[^<]*</mtext>(<mo[^>]*>:</mo>)` "$1" $math -}}
+{{- /* \xrightarrow and friends: let the arrow stretch under its label */ -}}
+{{- $math = replaceRE `<mpadded width="\+[0-9.]+em" lspace="[0-9.]+em"` `<mpadded style="padding:0 .5em"` $math -}}
+{{- /* \overset, \underset, \stackrel: unwrap, or the label lands beside the symbol instead of above it */ -}}
+{{- $math = replaceRE `<m[oi]>(<m(?:over|under)>.*?</m(?:over|under)>)</m[oi]>` "$1" $math -}}
+{{- return $math -}}

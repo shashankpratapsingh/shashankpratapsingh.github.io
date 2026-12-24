@@ -1,0 +1,18 @@
+{{ define "main" }}{{ partial "top.html" . }}
+  <main class="col">
+    {{- with .Content }}<div class="prose">{{ . }}</div>{{ end }}
+    <div class="tiles">
+    {{- range $i, $photo := .Resources.ByType "image" }}
+      {{- /* AutoOrient keeps phone photos the right way up; "Center" because the default smart crop stretches the picture */ -}}
+      {{- $upright := $photo.Filter images.AutoOrient }}
+      {{- $small := $upright.Fill "640x800 webp Center" }}
+      {{- $large := $upright.Fit "2000x2000 webp" }}
+      {{- /* Caption from the file name: 02-river-in-winter.jpg gives "River in winter". Camera names like IMG_1234 give none. */ -}}
+      {{- $name := path.BaseName $photo.Name | replaceRE `^[0-9]+[-_ ]*` "" }}
+      {{- $caption := "" }}{{ if and $name (not (findRE `^(IMG|DSC|DSCF|PXL|DJI)[-_0-9]` $name)) }}{{ $caption = $name | replaceRE `[-_]+` " " }}{{ end }}
+      <a class="tile" href="{{ $large.RelPermalink }}" data-caption="{{ $caption }}"><div class="ph"><img src="{{ $small.RelPermalink }}" width="640" height="800" alt="{{ $caption | default (printf "Photo %d" (add $i 1)) }}"{{ if gt $i 2 }} loading="lazy"{{ end }}></div><div class="tcap"><span>{{ $caption }}</span><span>{{ printf "%02d" (add $i 1) }}</span></div></a>
+    {{- end }}</div>
+  </main>
+  <dialog class="viewer" aria-label="Photo"><img alt=""><p><span></span><span><button type="button" value="-1">Previous</button><button type="button" value="1" autofocus>Next</button><button type="button" value="0">Close</button></span></p></dialog>
+  <script>{{ (resources.Get "js/viewer.js" | minify).Content | safeJS }}</script>
+{{ end }}

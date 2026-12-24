@@ -1,0 +1,5 @@
+Charter (charter-*.woff2): Copyright 1990 Bitstream Inc.; 2009-2012 Andrey V. Panov; 2013-2020 Michael Sharpe (XCharter).
+  Source and licence: https://ctan.org/pkg/xcharter
+Charter Math (charter-math*.woff2): Copyright 2022-2024 Daniel Flipo (XCharter-Math), SIL Open Font License 1.1.
+  Changed for this site: subscripts sit higher. Source and licence: https://ctan.org/pkg/xcharter-math
+IBM Plex Mono (plex-mono-400.woff2): Copyright 2017 IBM Corp., SIL Open Font License 1.1. https://github.com/IBM/plex

@@ -1,0 +1,11 @@
+{{- /* One row of a list: when, title, info, and either url (the whole row is a link) or links (small links under it). */ -}}
+{{- define "_partials/entry-text.html" -}}
+<span class="meta">{{ .when }}</span><span><span class="etitle">{{ .title | markdownify }}</span>{{ with .info }}<span class="einfo">{{ . | $.page.RenderString }}</span>{{ end }}</span>
+{{- end -}}
+{{- if .url -}}
+<li><a class="entry row" href="{{ .url }}">{{ partial "entry-text.html" . }}<span class="acts">{{ .note }}</span></a></li>
+{{- else -}}
+<li><div class="entry">{{ partial "entry-text.html" . }}
+  {{- with .links }}<span class="acts">{{ range . }}<a class="act" href="{{ partial "address.html" (dict "to" .to "page" $.page) }}">{{ .name }} {{ if findRE `\.(pdf|zip|tex|pptx?)$` .to }}↓{{ else }}→{{ end }}</a>{{ end }}</span>{{ end -}}
+</div></li>
+{{- end }}

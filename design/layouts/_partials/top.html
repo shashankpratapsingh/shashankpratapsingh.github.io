@@ -1,0 +1,21 @@
+{{/* Tabs, the small line above the title, and the title. Shared by every page except the homepage. */}}
+{{- $page := . -}}{{- $menu := site.Menus.main -}}{{- $number := 0 -}}
+  <header class="bar">
+    <a class="home" href="{{ site.Home.RelPermalink }}" aria-label="Home">{{ partial "home-mark.html" . }}</a>
+    <nav aria-label="Primary"><ul class="nav">
+    {{- range $i, $tab := $menu }}
+      {{- $here := or ($page.IsMenuCurrent "main" $tab) (eq $page.CurrentSection $tab.Page) }}
+      {{- if $here }}{{ $number = add $i 1 }}{{ end }}<li><a class="tab" href="{{ $tab.URL }}"{{ if $here }} aria-current="page"{{ end }}>{{ $tab.Name }}</a></li>
+    {{- end }}</ul></nav>
+    {{ partial "toggle.html" . }}
+  </header>
+  {{- if ne $page.Layout "picture" }}
+  <section class="head">
+    <div class="edit">
+      <span>{{ if and .IsPage (eq .Section "teaching") }}{{ .Params.when }}{{ else if and .IsPage (in (slice "blog" "photography") .Section) }}{{ with .Date }}{{ if not .IsZero }}{{ .Format "02.01.2006" }}{{ end }}{{ end }}{{ else if $number }}{{ printf "%02d / %02d" $number (len $menu) }}{{ end }}</span>
+      <span>{{ with .Params.topics }}{{ delimit . " · " }}{{ end }}</span>
+      <span>{{ with .Params.download }}{{ with findRESubmatch `^\[(.+)\]\((.+)\)$` . }}<a href="{{ partial "address.html" (dict "to" (index . 0 2) "page" $page) }}">{{ index . 0 1 }} ↓</a>{{ else }}{{ errorf "content%s.md: write download as \"[Name.pdf](files/name.pdf)\"" $page.Path }}{{ end }}{{ else }}{{ if ne (.Lastmod.Format "2006-01-02") (.Date.Format "2006-01-02") }}Updated {{ .Lastmod.Format "02.01.2006" }}{{ end }}{{ end }}</span>
+    </div>
+    <div class="block"><h1 class="title{{ if gt (strings.RuneCount .Title) 12 }} long{{ end }}">{{ .Title }}</h1></div>
+  </section>
+  {{- end }}

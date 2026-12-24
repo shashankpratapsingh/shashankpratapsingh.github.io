@@ -1,0 +1,5 @@
+{{- /* LaTeX in Markdown, turned into MathML when the site is built. */ -}}
+{{- $o := dict "output" "mathml" "displayMode" (eq .Type "block") -}}
+{{- with try (transform.ToMath .Inner $o) -}}
+  {{- with .Err }}{{ errorf "LaTeX error in %s: %s" $.Page.File.Path . }}{{ else }}{{ partial "math-for-browsers.html" (string .Value) | safeHTML }}{{ end -}}
+{{- end -}}

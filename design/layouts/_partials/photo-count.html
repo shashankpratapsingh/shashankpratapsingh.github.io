@@ -1,0 +1,1 @@
+{{ with len (.Resources.ByType "image") }}{{ . }} {{ if eq . 1 }}photo{{ else }}photos{{ end }}{{ end }}

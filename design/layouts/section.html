@@ -1,0 +1,13 @@
+{{ define "main" }}{{ partial "top.html" . }}
+  <main class="col">
+    {{- partial "parts.html" (dict "page" . "dense" true) }}
+    {{- if eq .Section "photography" }}{{ range os.ReadDir "content/photography" }}
+      {{- if and .IsDir (not (fileExists (printf "content/photography/%s/index.md" .Name))) }}{{ errorf "The album content/photography/%s needs an index.md with its title and date. The README has a link that starts one." .Name }}{{ end }}
+    {{- end }}{{ end }}
+    {{- if ne .Section "teaching" }}
+    <ul class="entries lead-list">
+    {{- range .Pages.ByDate.Reverse }}
+      {{- partial "entry.html" (dict "page" . "when" (.Date.Format "02.01.2006") "title" .Title "info" (cond (eq .Section "blog") .Description "") "url" .RelPermalink "note" (or (partial "series-part.html" .) (partial "photo-count.html" .))) }}
+    {{- end }}</ul>{{ end }}
+  </main>
+{{ end }}

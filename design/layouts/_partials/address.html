@@ -1,0 +1,18 @@
+{{- /* Turns a link as written, such as files/slides.pdf, talks.md or teaching/algebra.md, into its address on the site.
+       If nothing is there, the build stops and says which file has the mistake, and the published site stays as it was. */ -}}
+{{- $to := .to -}}{{- $page := .page -}}{{- $address := $to -}}
+{{- if not (or (findRE `^([a-z]+:|#|//)` $to) (eq $to "")) -}}
+  {{- $parts := split $to "#" -}}{{- $path := replaceRE `^(\.\./|\./)+` "" (index $parts 0) | strings.TrimPrefix "/" -}}
+  {{- $hash := "" }}{{ if gt (len $parts) 1 }}{{ $hash = print "#" (index $parts 1) }}{{ end -}}
+  {{- $where := $page.File.Path }}{{ with $page.File }}{{ $where = strings.TrimPrefix hugo.WorkingDir .Filename | strings.TrimPrefix "/" }}{{ end -}}
+  {{- if hasPrefix $path "files/" -}}
+    {{- if not (fileExists (path.Join "content" $path)) }}{{ errorf "%s links to %q, but there is no such file in content/files. Check the name, including capital letters." $where $to }}{{ end -}}
+    {{- $address = $path | relURL -}}
+  {{- else -}}
+    {{- $name := $path | replaceRE `(/index)?\.md$` "" | strings.TrimSuffix "/" | replaceRE `^home$` "" -}}
+    {{- $target := site.GetPage (print "/" $name) -}}
+    {{- if not $target }}{{ with $page.CurrentSection }}{{ $target = .GetPage (print "./" $name) }}{{ end }}{{ end -}}
+    {{- with $target }}{{ $address = print .RelPermalink $hash }}{{ else }}{{ errorf "%s links to %q, but there is no such page." $where $to }}{{ end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $address -}}

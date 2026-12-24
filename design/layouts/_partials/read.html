@@ -1,0 +1,33 @@
+{{- /* Reads a page written as plain Markdown and returns its parts, in order:
+         "## Heading"   a section heading, or, if only a link to another page's file follows, that page's entries
+         "### Title"    an entry: date on the next line, then any details, then a line of links
+         anything else  ordinary text
+       Words in braces after a title, such as {seminar, selected}, are its tags. */ -}}
+{{- $page := . -}}{{- $parts := slice -}}{{- $section := "" -}}
+{{- $linkLine := `^(\[[^\]]+\]\([^)\s]+\)[\s·,|]*)+$` -}}
+{{- $raw := .RawContent | replaceRE `\r` "" | replaceRE `(?s)<!--.*?-->` "" | replaceRE `(?m)^(#{2,3} )` "␞$1" -}}
+{{- range split $raw "␞" -}}
+  {{- $lines := slice -}}{{- range split . "\n" }}{{ with trim . " \t" }}{{ $lines = $lines | append . }}{{ end }}{{ end -}}
+  {{- $rest := after 1 $lines -}}
+  {{- if hasPrefix . "### " -}}
+    {{- $title := strings.TrimPrefix "### " (index $lines 0) -}}{{- $tags := slice -}}
+    {{- with findRESubmatch `\s*\{([a-z][a-z, ]*)\}$` $title -}}
+      {{- $tags = split (replace (index . 0 1) " " "") "," -}}{{- $title = strings.TrimSuffix (index . 0 0) $title -}}
+    {{- end -}}
+    {{- $when := "" -}}{{- $info := slice -}}{{- $links := slice -}}
+    {{- range $i, $line := $rest -}}
+      {{- if findRE $linkLine $line -}}
+        {{- range findRESubmatch `\[([^\]]+)\]\(([^)\s]+)\)` $line }}{{ $links = $links | append (dict "name" (index . 1) "to" (index . 2)) }}{{ end -}}
+      {{- else if and (eq $i 0) (le (strings.RuneCount $line) 30) }}{{ $when = $line -}}
+      {{- else }}{{ $info = $info | append $line }}{{ end -}}
+    {{- end -}}
+    {{- $parts = $parts | append (dict "kind" "entry" "section" $section "title" $title "tags" $tags "when" $when "info" (delimit $info " ") "links" $links "page" $page) -}}
+  {{- else if hasPrefix . "## " -}}
+    {{- $section = strings.TrimPrefix "## " (index $lines 0) -}}
+    {{- $from := "" -}}{{- if eq (len $rest) 1 }}{{ with findRESubmatch `^\[[^\]]+\]\(([a-z-]+)\.md\)$` (index $rest 0) }}{{ $from = index . 0 1 }}{{ end }}{{ end -}}
+    {{- $parts = $parts | append (dict "kind" "heading" "title" $section "from" $from) -}}
+    {{- $text := replaceRE `^## .*` "" . -}}
+    {{- if and (not $from) $rest }}{{ $parts = $parts | append (dict "kind" "text" "text" $text) }}{{ end -}}
+  {{- else if $lines }}{{ $parts = $parts | append (dict "kind" "text" "text" .) }}{{ end -}}
+{{- end -}}
+{{- return $parts -}}

@@ -1,0 +1,18 @@
+{{- /* For the CV: the entries of another page. If that page has a section with the same name as the CV's, only that one;
+       otherwise all of them, under their own headings. Talks are grouped by the word in braces. */ -}}
+{{- $source := site.GetPage (print "/" .from) }}{{ if not $source }}{{ errorf "content/cv.md takes a section from %s.md, but there is no such page." .from }}{{ end -}}
+{{- $entries := where (partialCached "read.html" $source $source) "kind" "entry" -}}
+{{- $groups := slice -}}
+{{- $same := where $entries "section" .title -}}
+{{- if $same }}{{ $groups = slice (dict "entries" $same) -}}
+{{- else if eq .from "talks" -}}
+  {{- $kinds := slice (slice "conference" "Conference presentations") (slice "seminar" "Seminar talks") (slice "outreach" "Outreach and general-audience talks") (slice "" "Other talks") -}}
+  {{- range $kinds }}{{ $tag := index . 0 }}{{ $found := slice -}}
+    {{- range $entries }}{{ if cond (eq $tag "") (not (intersect .tags (slice "conference" "seminar" "outreach"))) (in .tags $tag) }}{{ $found = $found | append . }}{{ end }}{{ end -}}
+    {{- if $found }}{{ $groups = $groups | append (dict "title" (index . 1) "entries" $found) }}{{ end -}}
+  {{- end -}}
+{{- else -}}
+  {{- $names := slice }}{{ range $entries }}{{ $names = $names | append .section }}{{ end -}}
+  {{- range $name := uniq $names }}{{ $groups = $groups | append (dict "title" $name "entries" (where $entries "section" $name)) }}{{ end -}}
+{{- end -}}
+{{- range $groups }}{{ with .title }}<h3 class="subgroup">{{ . }}</h3>{{ end }}<ul class="entries dense">{{ range .entries }}{{ partial "entry.html" . }}{{ end }}</ul>{{ end -}}

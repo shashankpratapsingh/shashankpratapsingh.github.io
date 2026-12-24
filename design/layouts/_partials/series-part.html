@@ -1,0 +1,2 @@
+{{- /* "Part III", counted from the dates of the posts that name the same series */ -}}
+{{- with .Params.series }}{{ range $i, $post := (where $.CurrentSection.RegularPages "Params.series" .).ByDate }}{{ if eq $post $ }}Part {{ index (slice "I" "II" "III" "IV" "V" "VI" "VII" "VIII" "IX" "X" "XI" "XII" "XIII" "XIV" "XV" "XVI" "XVII" "XVIII" "XIX" "XX" "XXI" "XXII" "XXIII" "XXIV" "XXV" "XXVI" "XXVII" "XXVIII" "XXIX" "XXX") $i | default (add $i 1) }}{{ end }}{{ end }}{{ end -}}

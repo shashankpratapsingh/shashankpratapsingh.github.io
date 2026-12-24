@@ -1,0 +1,12 @@
+{{- /* The page linked from the homepage text: the one picture in content/picture/, whole and uncropped, with your name under it. */ -}}
+{{ define "main" }}{{ partial "top.html" . }}
+  <main>
+    {{- with .Resources.GetMatch "me.*" }}
+      {{- $photo := (.Filter images.AutoOrient).Fit "1280x1600 webp" }}
+    <figure class="picture" style="--shape: {{ div (float $photo.Width) $photo.Height }}">
+      <img src="{{ $photo.RelPermalink }}" width="{{ $photo.Width }}" height="{{ $photo.Height }}" alt="{{ site.Params.fullName }}">
+      <figcaption class="tcap"><h1>{{ site.Params.fullName }}</h1><span>{{ $.Params.credit }}</span></figcaption>
+    </figure>
+    {{- else }}{{ errorf "content/picture/ needs a picture named me, for example me.jpg" }}{{ end }}
+  </main>
+{{ end }}

@@ -1,0 +1,35 @@
+{{- /* What search engines and link previews read, and Google Analytics. Everything is taken from the page itself or from hugo.toml. */ -}}
+{{- if eq .Kind "404" }}<meta name="robots" content="noindex">{{ else }}
+{{- $about := or .Description site.Params.description }}
+{{- $post := and .IsPage (eq .Section "blog") }}
+{{- $image := "" }}
+{{- with site.GetPage "/picture" }}{{ with .Resources.GetMatch "me.*" }}{{ $image = ((.Filter images.AutoOrient).Fit "1200x1200 jpg").Permalink }}{{ end }}{{ end }}
+{{- if and .IsPage (eq .Section "photography") }}{{ range first 1 (.Resources.ByType "image") }}{{ $image = ((.Filter images.AutoOrient).Fit "1200x1200 jpg").Permalink }}{{ end }}{{ end }}
+<meta name="description" content="{{ $about }}">
+<link rel="canonical" href="{{ .Permalink }}">
+<meta property="og:type" content="{{ cond $post "article" "website" }}">
+<meta property="og:title" content="{{ .Title | default site.Title }}">
+<meta property="og:description" content="{{ $about }}">
+<meta property="og:url" content="{{ .Permalink }}">
+<meta property="og:site_name" content="{{ site.Title }}">
+{{ with $image }}<meta property="og:image" content="{{ . }}">{{ end }}
+{{- $me := dict "@type" "Person" "@id" (print site.Home.Permalink "#me") "name" site.Params.fullName "url" site.Home.Permalink }}
+{{- $facts := slice }}
+{{- if .IsHome }}
+  {{- $topics := slice }}{{ with site.GetPage "/research" }}{{ $topics = .Params.topics }}{{ end }}
+  {{- $facts = slice (merge $me (dict "jobTitle" site.Params.jobTitle "affiliation" (dict "@type" "CollegeOrUniversity" "name" site.Params.affiliation) "image" $image "knowsAbout" $topics)) }}
+{{- else if $post }}
+  {{- $facts = slice (dict "@type" "BlogPosting" "headline" .Title "description" $about "url" .Permalink "author" $me "datePublished" (.Date.Format "2006-01-02") "dateModified" (.Lastmod.Format "2006-01-02")) }}
+{{- else if eq .Path "/research" }}
+  {{- range where (partialCached "read.html" . .) "kind" "entry" }}{{ $paper := . }}
+    {{- range first 1 (where .links "to" "like" `^https://(arxiv\.org/abs|doi\.org)/`) }}
+      {{- $name := $paper.title | markdownify | replaceRE `(?s)<annotation.*?</annotation>` "" | plainify | htmlUnescape }}
+      {{- $facts = $facts | append (dict "@type" "ScholarlyArticle" "headline" $name "url" .to "author" $me "datePublished" $paper.when) }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+{{- range $facts }}
+<script type="application/ld+json">{{ merge . (dict "@context" "https://schema.org") | jsonify | safeJS }}</script>
+{{- end }}
+{{- if hugo.IsProduction }}{{ partial "google_analytics.html" . }}{{ end }}
+{{- end }}
